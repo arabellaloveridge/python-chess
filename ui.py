@@ -26,6 +26,9 @@ class UI:
 
         # storing selection data
         self.selected_square = None
+        self.legal_moves = []
+        self.safe_moves = []
+        self.unsafe_moves = []
 
     def load_piece_images(self):
         names = ["pawn", "rook", "knight", "bishop", "queen", "king"]
@@ -56,6 +59,20 @@ class UI:
                     y = r * TILE_SIZE
 
                     self.screen.blit(img, (x,y))
+        
+        # draw move highlights
+        # safe moves (green)
+        for (r, c) in self.safe_moves:
+            overlay = pygame.Surface((TILE_SIZE, TILE_SIZE), pygame.SRCALPHA)
+            overlay.fill((0, 255, 0, 120))
+            self.screen.blit(overlay, (c * TILE_SIZE, r * TILE_SIZE))
+
+        # unsafe moves (red)
+        for (r, c) in self.unsafe_moves:
+            overlay = pygame.Surface((TILE_SIZE, TILE_SIZE), pygame.SRCALPHA)
+            overlay.fill((255, 0, 0, 120))
+            self.screen.blit(overlay, (c * TILE_SIZE, r * TILE_SIZE))
+
         pygame.display.flip()
 
     def check_mouse_click(self, event_list):
@@ -70,18 +87,25 @@ class UI:
     
     def check_selection(self, r, c):
         board = self.game_state.board
+        piece = board.get_piece(r, c)
 
-        if not self.selected_square:
-            self.selected_square = (r, c)
+        if self.selected_square is None:
+            if piece and piece.colour == self.game_state.turn:
+                self.selected_square = (r, c)
+                self.safe_moves, self.unsafe_moves = \
+                    self.game_state.get_safe_and_unsafe_moves(r, c)
+            return
+        
+        r1, c1 = self.selected_square
+        r2, c2 = r, c
+        success = self.game_state.attempt_move(r1, c1, r2, c2)
+
+        if success:
+            print("Move made:", (r1, c1), "→", (r2, c2))
         else:
-            r1, c1 = self.selected_square
-            r2, c2 = r, c
-            success = self.game_state.attempt_move(r1, c1, r2, c2)
-
-            if success:
-                print("Move made:", (r1, c1), "→", (r2, c2))
-            else:
-                print("Illegal move")
-
-            # clear selection no matter what
-            self.selected_square = None
+            print("Illegal move")
+        
+        self.selected_square = None
+        self.legal_moves = []
+        self.safe_moves = []
+        self.unsafe_moves = []

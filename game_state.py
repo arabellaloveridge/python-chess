@@ -89,10 +89,45 @@ class GameState:
         
         return False
     
-    def is_checkmate(self, colour):
-        # TODO: fill in logic
-        return False
+    def get_safe_and_unsafe_moves(self, r, c):
+        piece = self.board.get_piece(r, c)
+        if not piece:
+            return [], []
+
+        legal = piece.get_legal_moves(self.board, r, c)
+
+        safe = []
+        unsafe = []
+
+        for (r2, c2) in legal:
+            move = Move(r, c, r2, c2)
+            self.apply_move(move)
+
+            if self.is_in_check(piece.colour):
+                unsafe.append((r2, c2))
+            else:
+                safe.append((r2, c2))
+
+            self.undo_last_move()
+
+        return safe, unsafe
+
     
-    def is_stalemate(self, colour):
-        # TODO: fill in logic
+    def has_any_safe_move(self, colour):
+        for r in range(8):
+            for c in range(8):
+                piece = self.board.get_piece(r, c)
+                if piece and piece.colour == colour:
+                    safe, _ = self.get_safe_and_unsafe_moves(r, c)
+                    if safe:
+                        return True
         return False
+
+
+    def is_checkmate(self, colour):
+        return self.is_in_check(colour) and not self.has_any_safe_move(colour)
+
+
+    def is_stalemate(self, colour):
+        return not self.is_in_check(colour) and not self.has_any_safe_move(colour)
+
